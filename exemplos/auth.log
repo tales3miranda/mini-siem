@@ -1,0 +1,11 @@
+Jun 15 20:14:01 srv sshd[1010]: Failed password for invalid user admin from 45.227.255.10 port 51544 ssh2
+Jun 15 20:14:02 srv sshd[1011]: Failed password for root from 45.227.255.10 port 51546 ssh2
+Jun 15 20:14:03 srv sshd[1012]: Failed password for invalid user oracle from 45.227.255.10 port 51550 ssh2
+Jun 15 20:14:05 srv sshd[1013]: Failed password for root from 45.227.255.10 port 51552 ssh2
+Jun 15 20:14:06 srv sshd[1014]: Failed password for invalid user test from 45.227.255.10 port 51560 ssh2
+Jun 15 20:14:09 srv sshd[1015]: Failed password for root from 45.227.255.10 port 51566 ssh2
+Jun 15 20:18:44 srv sshd[1090]: Failed password for git from 200.1.2.3 port 40010 ssh2
+Jun 15 20:20:11 srv sshd[1100]: Accepted password for tales from 10.0.0.5 port 51900 ssh2
+Jun 15 21:02:00 srv sudo: pam_unix(sudo:auth): authentication failure; logname=joao uid=1000 euid=0 tty=/dev/pts/0 ruser=joao rhost=  user=joao
+Jun 15 21:02:05 srv sudo: pam_unix(sudo:auth): authentication failure; logname=joao uid=1000 euid=0 tty=/dev/pts/0 ruser=joao rhost=  user=joao
+Jun 15 21:02:11 srv sudo: pam_unix(sudo:auth): authentication failure; logname=joao uid=1000 euid=0 tty=/dev/pts/0 ruser=joao rhost=  user=joao
