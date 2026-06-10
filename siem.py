@@ -5,7 +5,7 @@ terminal e também no alertas.jsonl.
 
 Exemplos:
     python siem.py --auth /var/log/auth.log
-    python siem.py --auth exemplos/auth.log
+    python siem.py --auth exemplos/auth.log --nginx exemplos/nginx_access.log --honeypot exemplos/honeypot.jsonl
 """
 
 import argparse
@@ -22,12 +22,18 @@ def le_fontes(args):
     eventos = []
     if args.auth:
         eventos += coletor.le_arquivo(args.auth, coletor.evento_auth)
+    if args.nginx:
+        eventos += coletor.le_arquivo(args.nginx, coletor.evento_nginx)
+    if args.honeypot:
+        eventos += coletor.le_arquivo(args.honeypot, coletor.evento_honeypot)
     return eventos
 
 
 def monta_argumentos():
     parser = argparse.ArgumentParser(description="Mini SIEM: lê logs, correlaciona e alerta.")
     parser.add_argument("--auth", help="caminho do auth.log do linux")
+    parser.add_argument("--nginx", help="caminho do access log do nginx")
+    parser.add_argument("--honeypot", help="caminho do tentativas.jsonl do honeypot")
     parser.add_argument("--banco", default=BANCO_PADRAO, help="arquivo sqlite do banco de eventos")
     parser.add_argument("--saida", default=alertas.ARQUIVO_PADRAO, help="onde gravar os alertas (jsonl)")
     return parser.parse_args()

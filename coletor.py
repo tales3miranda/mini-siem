@@ -4,11 +4,13 @@ dicionário com quando aconteceu, de qual fonte veio, o tipo, o ip e o usuário
 quando dá pra saber. O resto do siem trabalha só em cima desses eventos e nem
 precisa saber de qual formato de log eles vieram.
 
-Começo pelo auth.log do linux (as falhas e os acertos de ssh, e as falhas de
-sudo). Linha que não casa com nada é ignorada sem drama: melhor pular uma linha
-estranha do que derrubar a coleta inteira por causa dela.
+Hoje entende o auth.log do linux (falhas e acertos de ssh, e falhas de sudo), o
+access log do nginx e o tentativas.jsonl que o meu honeypot cospe. Linha que
+não casa com nada é ignorada sem drama: melhor pular uma linha estranha do que
+derrubar a coleta inteira por causa dela.
 """
 
+import json
 import re
 from datetime import datetime
 
@@ -26,6 +28,11 @@ RE_AUTH = re.compile(r"^(?P<mes>\w{3})\s+(?P<dia>\d{1,2})\s+(?P<hora>\d{2}:\d{2}
 RE_FALHA_SSH = re.compile(r"Failed password for (?:invalid user )?(?P<usuario>\S+) from (?P<ip>\S+)")
 RE_OK_SSH = re.compile(r"Accepted password for (?P<usuario>\S+) from (?P<ip>\S+)")
 RE_SUDO_USER = re.compile(r"(?:user=|logname=)(?P<usuario>\S+)")
+
+# nginx no formato "combined": ip - - [data] "METODO /caminho HTTP/x" status ...
+RE_NGINX = re.compile(
+    r'^(?P<ip>\S+) \S+ \S+ \[(?P<data>[^\]]+)\] "(?P<metodo>[A-Z]+) (?P<caminho>\S+)[^"]*" (?P<status>\d{3})'
+)
 
 
 def _data_syslog(mes, dia, hora):
@@ -57,6 +64,34 @@ def evento_auth(linha):
                 "ip": None, "usuario": u.group("usuario") if u else None, "detalhe": "sudo"}
 
     return None
+
+
+def evento_nginx(linha):
+    m = RE_NGINX.match(linha)
+    if not m:
+        return None
+    # a data vem tipo "15/Jun/2026:20:14:01 -0300"; pego só até os segundos.
+    try:
+        bruto = m.group("data").split()[0]
+        quando = datetime.strptime(bruto, "%d/%b/%Y:%H:%M:%S").strftime(FORMATO_DATA)
+    except ValueError:
+        quando = ""  # data zoada não é motivo pra perder o evento
+    status = int(m.group("status"))
+    return {"quando": quando, "fonte": "nginx", "tipo": "http",
+            "ip": m.group("ip"), "usuario": None,
+            "detalhe": f'{status} {m.group("caminho")}',
+            "status": status, "caminho": m.group("caminho")}
+
+
+def evento_honeypot(linha):
+    # o honeypot grava uma linha json por tentativa (aquele tentativas.jsonl).
+    try:
+        dados = json.loads(linha)
+    except ValueError:
+        return None
+    return {"quando": dados.get("quando", ""), "fonte": "honeypot", "tipo": "tentativa",
+            "ip": dados.get("ip"), "usuario": dados.get("usuario"),
+            "detalhe": f'{dados.get("servico", "?")} login={dados.get("usuario")!r}'}
 
 
 def le_arquivo(caminho, parser):

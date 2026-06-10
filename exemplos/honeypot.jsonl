@@ -1,0 +1,6 @@
+{"quando": "2026-06-15 20:40:00", "servico": "ftp", "ip": "45.227.255.10", "porta": 51544, "usuario": "admin", "senha": "admin"}
+{"quando": "2026-06-15 20:40:02", "servico": "ftp", "ip": "45.227.255.10", "porta": 51546, "usuario": "root", "senha": "toor"}
+{"quando": "2026-06-15 20:40:05", "servico": "telnet", "ip": "45.227.255.10", "porta": 51890, "usuario": "root", "senha": "123456"}
+{"quando": "2026-06-15 20:40:09", "servico": "telnet", "ip": "45.227.255.10", "porta": 51902, "usuario": "admin", "senha": "1234"}
+{"quando": "2026-06-15 20:40:14", "servico": "ssh", "ip": "45.227.255.10", "porta": 40122, "info": "banner do cliente: SSH-2.0-libssh2_1.9.0"}
+{"quando": "2026-06-15 20:41:30", "servico": "ftp", "ip": "203.0.113.99", "porta": 33001, "usuario": "anonymous", "senha": "anonymous"}
