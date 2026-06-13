@@ -17,6 +17,15 @@ FORMATO_DATA = "%Y-%m-%d %H:%M:%S"
 FALHAS_SSH = 5
 JANELA_SSH = 120
 
+# quantas respostas de erro (4xx) do mesmo ip, na janela, pra parecer alguém
+# fuçando caminho que não existe atrás de coisa pra explorar.
+ERROS_WEB = 15
+JANELA_WEB = 60
+
+# sudo falhando várias vezes pro mesmo usuário cheira a tentativa de escalar
+# privilégio (ou alguém que esqueceu a senha, mas aí é bom saber também).
+FALHAS_SUDO = 3
+
 
 def _quando(evento):
     try:
@@ -62,7 +71,63 @@ def forca_bruta_ssh(eventos):
     return alertas
 
 
-TODAS = [forca_bruta_ssh]
+def varredura_web(eventos):
+    alertas = []
+    erros = [e for e in eventos if e.get("tipo") == "http" and 400 <= e.get("status", 0) < 500]
+    for ip, lista in _por_ip(erros).items():
+        momentos = sorted(m for m in (_quando(e) for e in lista) if m)
+        if _rajada(momentos, ERROS_WEB, JANELA_WEB):
+            caminhos = {e.get("caminho") for e in lista if e.get("caminho")}
+            alertas.append({
+                "regra": "varredura_web",
+                "severidade": "media",
+                "ip": ip,
+                "quando": lista[0].get("quando"),
+                "eventos": len(lista),
+                "resumo": f"{len(lista)} respostas 4xx pra {ip}, "
+                          f"batendo em {len(caminhos)} caminhos diferentes",
+            })
+    return alertas
+
+
+def sudo_suspeito(eventos):
+    # aqui agrupo por usuário, não por ip: sudo é local, não tem ip remoto.
+    alertas = []
+    por_usuario = {}
+    for e in eventos:
+        if e.get("tipo") == "sudo_falho":
+            por_usuario.setdefault(e.get("usuario"), []).append(e)
+    for usuario, lista in por_usuario.items():
+        if len(lista) >= FALHAS_SUDO:
+            alertas.append({
+                "regra": "sudo_suspeito",
+                "severidade": "media",
+                "ip": None,
+                "quando": lista[0].get("quando"),
+                "eventos": len(lista),
+                "resumo": f"{len(lista)} falhas de sudo do usuário {usuario!r}",
+            })
+    return alertas
+
+
+def toque_no_honeypot(eventos):
+    # qualquer evento vindo do honeypot já é suspeito por definição: não existe
+    # motivo legítimo pra alguém estar batendo nele.
+    alertas = []
+    tentativas = [e for e in eventos if e.get("fonte") == "honeypot"]
+    for ip, lista in _por_ip(tentativas).items():
+        alertas.append({
+            "regra": "toque_no_honeypot",
+            "severidade": "alta" if len(lista) >= 5 else "media",
+            "ip": ip,
+            "quando": lista[0].get("quando"),
+            "eventos": len(lista),
+            "resumo": f"{ip} mexeu no honeypot {len(lista)} vez(es)",
+        })
+    return alertas
+
+
+TODAS = [forca_bruta_ssh, varredura_web, sudo_suspeito, toque_no_honeypot]
 
 
 def roda_todas(eventos):
